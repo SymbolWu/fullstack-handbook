@@ -188,6 +188,40 @@ try {
   await page.locator('.navbar__toggle').click();
   await page.locator('.navbar-sidebar--show').waitFor();
   console.log('390px 窄屏课程排版、目录、折叠的页内导航已验证');
+
+  const touch = await browser.newContext({hasTouch: true});
+  try {
+    const reader = await touch.newPage();
+    reader.on('pageerror', error => errors.push(error.message));
+    for (const [width, height] of [[360, 800], [820, 1180], [1024, 768], [1180, 820]]) {
+      await reader.setViewportSize({width, height});
+      for (const href of ['/', '/database/transactions/', '/concurrency/idempotency/', '/docker/containers-and-images/']) {
+        const response = await reader.goto(target(href));
+        assert.equal(response.status(), 200, href);
+        if (keyMoments.has(href)) await reader.locator(graph).waitFor();
+        assert.ok(await reader.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${width}px ${href} 横向溢出`);
+      }
+      const toc = reader.getByRole('button', {name: '本页总览'});
+      await toc.tap();
+      await reader.locator('.theme-doc-toc-mobile .table-of-contents a').first().waitFor();
+      if (width >= 997) {
+        assert.equal(await reader.locator('.theme-doc-toc-desktop').isVisible(), false);
+        assert.ok(await reader.locator('.theme-doc-markdown').evaluate(el => el.clientWidth >= 700));
+      }
+      const build = reader.getByRole('button', {name: '构建镜像'});
+      assert.ok((await build.boundingBox()).height >= 44);
+      await build.tap();
+      await reader.getByText(/镜像已构建/).first().waitFor();
+      const end = reader.getByRole('button', {name: '重置'});
+      await end.tap();
+      await reader.getByText(/镜像未构建/).first().waitFor();
+      const copyOnTouch = reader.getByRole('button', {name: /复制.*代码|代码.*复制/}).first();
+      assert.equal(await copyOnTouch.evaluate(el => getComputedStyle(el).opacity), '1');
+    }
+    console.log('手机、平板竖屏及横屏的触屏目标、折叠目录、阅读宽度和实验均通过检查');
+  } finally {
+    await touch.close();
+  }
   assert.deepEqual([...externalRequests], []);
   assert.deepEqual(errors, []);
 } finally {

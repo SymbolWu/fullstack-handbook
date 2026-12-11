@@ -161,4 +161,36 @@
   .route-list { grid-template-columns: 1fr; }
   .route-list section + section { border-inline-start: 0; border-block-start: 1px solid var(--book-border); }
   .lesson-facts .button { margin-inline-start: 0; }
+  .pagination-nav { grid-template-columns: 1fr; }
+  .pagination-nav__link--next { grid-column: 1; text-align: start; }
+  .docusaurus-mermaid-container {
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
+  .docusaurus-mermaid-container > svg[aria-roledescription="sequence"] { min-width: 28rem; }
+}
+
+@media screen and (min-width: 997px) and (max-width: 1199px) {
+  html:root { --doc-sidebar-width: 246px; }
+  .theme-doc-toc-mobile { display: block; }
+  .row > .col:has(> .theme-doc-toc-desktop) { display: none; }
+  .row:has(> .col > .theme-doc-toc-desktop) > .col:has(.theme-doc-toc-mobile) {
+    max-width: 100% !important;
+  }
+}
+
+@media (pointer: coarse) {
+  .navbar__toggle, .theme-doc-toc-mobile button, .reading-progress button,
+  .lesson-facts button, .lab button, .lab select { min-height: 44px; }
+  .navbar__toggle, .theme-code-block button { min-width: 44px; }
+  .menu__link { min-height: 44px; }
+  .lab select, .glossary-filter input, .navbar__search-input { font-size: max(16px, 1rem); }
+  .lab input[type="checkbox"] { width: 1.2rem; height: 1.2rem; }
+  .lab label:has(input[type="checkbox"]) { min-height: 44px; }
+  .theme-code-block button {
+    min-height: 44px;
+    justify-content: center;
+    opacity: 1;
+  }
+  .theme-code-block pre { padding-top: calc(44px + var(--ifm-pre-padding)); }
 }

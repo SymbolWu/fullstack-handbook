@@ -29,6 +29,8 @@ npm run serve -- --port 4173
 
 ### GitHub Pages
 
+在线阅读：[从前端到全栈：软件工程知识小书](https://symbolwu.github.io/fullstack-handbook/)。
+
 在 [仓库的 Pages 设置](https://github.com/SymbolWu/fullstack-handbook/settings/pages) 中，将发布来源设为 **GitHub Actions**。推送到 `main` 后，[Pages 工作流](./.github/workflows/pages.yml) 会安装依赖、检查课程和实验、构建并发布静态站点。工作流从 Pages 读取站点域名和路径，也可在 Actions 页面手动运行。
 
 ### 其他静态托管
