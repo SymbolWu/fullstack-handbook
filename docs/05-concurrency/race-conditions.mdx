@@ -1,0 +1,70 @@
+---
+title: "并发、并行、串行与竞态"
+slug: "/concurrency/race-conditions"
+description: "用 Node.js 的 await 和库存时间线解释交错、丢失更新与超卖。"
+sidebar_position: 1
+tags: ["Concurrency","Parallelism","Race Condition","Lost Update"]
+course: "05.01"
+difficulty: "入门"
+minutes: 11
+prerequisites: ["01.02"]
+---
+
+import {StockDemo} from '@site/src/components/labs/Experiments';
+
+并发（Concurrency）指多个任务的处理时间重叠；并行（Parallelism）指有多个执行单元在同一时刻推进任务；串行（Serial）则是一个任务完成后才开始下一个。竞态条件（Race Condition）是结果正确性取决于难以控制的执行顺序。
+
+## 单线程也能超卖
+
+页面同时发出两个买帐篷的请求。每个请求处理函数会读库存、判断、再写回。读数据库时执行到 `await`，这个函数让出主线程，另一个请求就有机会读到相同的旧值。即使每一行 JS 都只在同一个线程执行，请求里的多步操作也能交错。
+
+| 时间 | 顾客 A | 顾客 B | 库存 |
+| --- | --- | --- | --- |
+| t1 | 读取 1 | 等待 | 1 |
+| t2 | 等待写入 | 读取 1 | 1 |
+| t3 | 写回 0，成交 | 等待写入 | 0 |
+| t4 | 完成 | 写回 0，成交 | 0 |
+
+第二次写入覆盖了第一次更新所代表的变化，这是丢失更新（Lost Update）。库存列依然是 0，所以单凭「库存从未为负」发现不了超卖。可以直接用不变量（Invariant，处理结束后必须始终成立的规则）核对：初始数量应等于已成交数量加剩余数量。
+
+## 用确定的顺序重现
+
+~~~ts
+const oldQuantity = await readStock(sku);
+if (oldQuantity > 0) {
+  await writeStock(sku, oldQuantity - 1);
+  await confirmOrder();
+}
+~~~
+
+问题来自应用把旧值带过一次等待，再按旧值回写。可以先用时间线定位共享资源和最小正确性条件，再让数据库用当前值做条件扣减。若扣减与插单都需要成功，合在同一个[事务](../04-database/transactions.md)里。让前端禁用按钮只会减少同一页面的重复动作，两个用户仍能并发请求。
+
+## 实验 · 并发库存
+
+用库存 1 和两位顾客，逐步走完默认交错模式；重置后改用原子条件扣减再走一遍。观察每次读到的库存、最终成交数和剩余量。这个模型固定安排执行顺序，真实数据库还可能出现锁等待、事务中断和重试。
+
+<StockDemo />
+
+## 什么时候保留并发
+
+家庭媒体站若逐个等待浏览器图片读取，会浪费 I/O 等待时间。可以同时处理多个独立读取，在网络或存储资源有限时有上限地并发。对共享库存，只将共享规则涉及的操作协调起来。这样读维持吞吐，写按正确顺序决出成功者。若有多个 Node 进程写同一数据库，进程内队列也要让位给写入边界上的协调机制。
+
+测试并发不能只看「发了很多请求都返回成功」。可以人为控制第一个请求读完后暂停，等第二个也读完才允许写。这样的顺序能稳定重现上面的丢失更新。测试结尾除了 HTTP 状态，还应核对数据库库存、成功订单数，以及已经判定失败的请求是否留下了订单。
+
+## 自测
+
+把库存改为 3，顾客数设为 2，在交错模式下会超卖吗？结果正确吗？
+
+<details>
+<summary>参考答案</summary>
+
+成交两件没有超过三件；两位顾客都把旧值 3 写成 2，末尾显示余量 2，应为 1。丢失更新已发生，这一轮尚未超卖。
+
+</details>
+
+## 关联阅读
+
+- [进程、线程、协程与事件循环](../01-computer/execution-model.md)
+- [原子性、临界区与原子操作](./atomic-operations.md)
+- [悲观锁、乐观锁与条件更新](./locking-strategies.md)
+- [Node.js Event Loop](https://nodejs.org/learn/asynchronous-work/event-loop-timers-and-nexttick)

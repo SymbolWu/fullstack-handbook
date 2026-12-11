@@ -1,0 +1,63 @@
+---
+title: "容器、镜像、Docker 与虚拟机"
+slug: "/docker/containers-and-images"
+description: "通过构建、端口映射和卷实验理解镜像、运行实例与持久数据。"
+sidebar_position: 1
+tags: ["Docker","Container","Image","Dockerfile","Volume","Virtual Machine","Port Publishing"]
+course: "11.01"
+difficulty: "入门"
+minutes: 12
+prerequisites: ["01.02","02.03","10.01"]
+---
+
+import {DockerDemo} from '@site/src/components/labs/Experiments';
+
+容器（Container）是由操作系统隔离的一组进程及其运行环境；镜像（Image）提供创建该环境所需的文件和配置；Docker 是常用来构建、分发并运行镜像的一组工具。
+
+## 从交付代码到交付运行环境
+
+家庭媒体服务在本机能跑，还依赖 Node 版本、系统工具和文件布局。Dockerfile 是准备镜像的构建配方。镜像里可以放运行时与应用文件，运行容器时再提供端口、环境配置和数据挂载。用同一个镜像可创建多个容器，每个容器有自己的运行状态和可写层。
+
+~~~docker
+FROM busybox:1.37
+RUN mkdir -p /data && printf 'media demo\n' > /data/index.html
+EXPOSE 8080
+CMD ["httpd", "-f", "-p", "8080", "-h", "/data"]
+~~~
+
+这是实验的最小 Dockerfile，示意如何打包一个会监听 8080 的 HTTP 进程。实验按钮仅显示命令并更新浏览器状态。真实操作需要单独的测试环境与 Docker，使用 Dockerfile 构建时可能拉取基础镜像。EXPOSE 记录镜像期望使用的端口，发布由 `docker run -p` 配置。
+
+## 隔离的边界
+
+Linux 容器共用容器所在机器的 Linux 内核。命名空间（Namespaces）让进程看到独立的进程、网络等视图；控制组（cgroups）用于计量和限制资源。一台虚拟机（VM）通常有自己的来宾内核。Docker Desktop 在 macOS 或 Windows 上运行 Linux 容器时，Linux 内核运行在虚拟机内；Windows 容器有自身的运行方式。可执行文件还需要匹配系统和处理器架构。
+
+容器里的 HTTP 进程要监听适当的容器接口，宿主端口才能转发给它。映射 `127.0.0.1:4380:8080` 时，浏览器从本机访问 4380，映射将流量转交给容器的 8080。宿主 4380 已被占用时可改用空闲端口。已有容器的端口映射通常在重建时配置。
+
+## 实验 · 容器重建与卷
+
+构建、运行、发布端口，然后写一条记录。删除并重新运行，观察记录数。重置后勾选命名卷（Named Volume）并重复相同步骤。也可模拟占用 4380，观察发布失败后释放占用，或删除容器并更换端口再发布。
+
+<DockerDemo />
+
+容器可写层在删容器时一起消失，命名卷有自己的生命周期。用同名卷重建会再次看到已有记录。真实 Docker 对空命名卷的初次挂载有文件复制规则，本实验只统计新写入的播放记录。卷可以独立删除，也可能随机器故障丢失，需要有自己的备份。
+
+停止容器会终止进程，可写层仍跟着这个容器。删除后用同样的名字再运行一次，会得到一个新实例。命名卷仍要挂在应用读取的路径上才能看见数据；如果重建后目录空了，先比对卷名和挂载点，再判断数据是否丢失。另一种常见方式是把宿主目录直接挂入容器，适合需要在宿主上管理的媒体文件。
+
+## 自测
+
+镜像更新后要让视频文件可继续使用。应该把文件在构建时 COPY 到镜像里吗？
+
+<details>
+<summary>参考答案</summary>
+
+长期变化的媒体更适合保存在运行时挂载的数据位置。镜像可以独立更新，容器重建后重新挂载同一目录或卷。复制到镜像也会增加制品体积，并可能把用户数据发到镜像仓库。
+
+</details>
+
+## 关联阅读
+
+- [服务器、Linux 与 SSH](../10-linux-deploy/linux-and-ssh.md)
+- [Kubernetes 是什么，为什么需要它](../12-kubernetes/orchestration.md)
+- [Docker 概览](https://docs.docker.com/get-started/docker-overview/)
+- [Docker 端口发布](https://docs.docker.com/engine/network/port-publishing/)
+- [Docker Volumes](https://docs.docker.com/engine/storage/volumes/)

@@ -1,0 +1,90 @@
+---
+title: "幂等、业务标识与重复执行"
+slug: "/concurrency/idempotency"
+description: "用结算单、幂等 Key、请求指纹和唯一约束处理未知结果下的重试。"
+sidebar_position: 4
+tags: ["Idempotence","Idempotency Key","Request Fingerprint","Unique Constraint"]
+course: "05.04"
+difficulty: "进阶"
+minutes: 13
+prerequisites: ["03.04","04.06","05.02"]
+---
+
+import {IdempotencyDemo} from '@site/src/components/labs/Experiments';
+
+幂等（Idempotence）指同一个操作执行一次或重复执行，对约定目标产生的预期效果相同。把灯设为开启，执行三次仍是亮的；切换开关，执行两次回到原状。对于删除请求，首次成功、重试返回 404，目标资源仍然是不存在。
+
+## 超时以后，结果在哪里
+
+点击提交后，订单服务已经提交了交易，浏览器却因网络中断没拿到响应。此时客户端看到的是「未知」，而订单库里已有结果。直接换一个新 ID 重试，服务器可能按照合法的新购买意图再建一单。
+
+~~~mermaid
+sequenceDiagram
+    participant C as 客户端
+    participant S as 订单服务
+    participant D as 数据库
+    C->>S: 提交 Key A
+    S->>D: 创建并提交 O1
+    D-->>S: 提交成功
+    S--xC: 响应丢失
+    C->>S: 重试 Key A
+    S->>D: 读取已存在的结果
+    D-->>S: O1
+    S-->>C: 返回 O1
+~~~
+
+UUID 是生成标识的方法。让客户端在确认新购买意图时用 `crypto.randomUUID()` 生成幂等键（Idempotency Key），之后同一意图的所有尝试都复用。两次独立购买即使内容相同，也要允许各自创建订单。还可以用服务端签发的结算单 ID，前提是规定一份结算单只能生成一笔订单或一组子订单，且跨设备恢复时能找回同一结算单。
+
+## 让数据库裁决相同 Key
+
+先查订单、查不到再插入，两个并发请求都可能读到「没有」。数据库的唯一约束（Unique Constraint）把裁决放在写入处。下面是 PostgreSQL 16 的设计片段，表示当前订单接口内同一用户的 Key 唯一。
+
+~~~sql
+CREATE TABLE orders (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id bigint NOT NULL,
+  idempotency_key text NOT NULL,
+  request_hash text NOT NULL,
+  UNIQUE (user_id, idempotency_key)
+);
+
+INSERT INTO orders (user_id, idempotency_key, request_hash)
+VALUES ($1, $2, $3)
+ON CONFLICT (user_id, idempotency_key) DO NOTHING
+RETURNING id;
+~~~
+
+应用取得新行才继续同一个事务内的库存和优惠券变更。若 RETURNING 为空，在默认 Read Committed 下用另一条 SELECT 查询已提交订单并比较请求指纹（Request Fingerprint）。指纹来自规范化后的业务载荷，用来识别同一个键是否被用于不同参数。指纹相同返回已有结果，参数不同可按契约返回 409。应保证记录在约定重试窗口内可查，并对异常缺行或更高隔离级别下的事务冲突单独处理。
+
+## 实验 · 订单重试
+
+依次尝试「提交并丢失响应」「重试原参数」，再切换策略重复。复用模式下再试一个相同参数的新意图，再改变同意图的数量。观察请求次数、落库订单数和 Key。浏览器模型把唯一检查和落库合成一步，省略事务等待与支付调用。
+
+<IdempotencyDemo />
+
+## 把边界写进契约
+
+明确键的主体和接口范围、有效期、未知结果如何查询、参数冲突怎样响应、并发处理中采用等待还是可重试响应。客户端丢失旧键时，若业务结果未知，优先恢复原结算单或查单。超出键有效期，服务端可能无法按同一个键找回结果。
+
+如果接口的可重试窗口跨越刷新，客户端状态就要能恢复原来的操作标识。可以先由服务端保存结算单并让页面带着结算单地址，用同一个地址恢复状态。服务端重放结果前仍要验证登录身份和资源归属。若需要重放首次返回的整份表示，应显式保存它或保存可重建它的版本；直接返回最新订单状态也是一种契约，适合用户想知道「现在怎样了」的查询。
+
+订单只建一次，仍可能有多个支付尝试。支付、退款、通知各自要定义标识与效果边界。外部服务已扣款时，本地回滚无法撤销扣款；需要记录支付尝试、查询结果并处理重复回调。
+
+## 自测
+
+同一幂等键第一次提交数量 1，响应丢失。第二次提交数量 2，怎样响应比较清楚？
+
+<details>
+<summary>参考答案</summary>
+
+按约定报参数冲突，既保留之前的一件订单，也提醒调用方先查原操作。主动追加一件应新建业务意图，使用新键或执行专门的订单修改。
+
+</details>
+
+## 关联阅读
+
+- [REST、HTTP 方法与资源建模](../03-backend/rest-and-http.md)
+- [事务与 ACID](../04-database/transactions.md)
+- [并发、并行、串行与竞态](./race-conditions.mdx)
+- [RFC 9110 的幂等方法](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2)
+- [PostgreSQL 16 INSERT 与 ON CONFLICT](https://www.postgresql.org/docs/16/sql-insert.html)
