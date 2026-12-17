@@ -1,7 +1,7 @@
 # 第一阶段课程状态
 
 <!-- courses:start -->
-已发布 16 篇，规划 140 篇。未来独立 AI 专题未计入。
+已发布 18 篇，规划 138 篇。未来独立 AI 专题未计入。
 
 | 篇章 | 已发布 | 规划 |
 | --- | --- | ---: |
@@ -15,7 +15,7 @@
 | 08 分布式系统与架构 | — | 12 |
 | 09 安全、认证与授权 | — | 10 |
 | 10 Linux、服务器与应用部署 | [10.01 服务器、Linux 与 SSH](./docs/10-linux-deploy/linux-and-ssh.md) | 11 |
-| 11 Docker 与容器 | [11.01 容器、镜像、Docker 与虚拟机](./docs/11-docker/containers-and-images.mdx) | 10 |
+| 11 Docker 与容器 | [11.01 容器、镜像、Docker 与虚拟机](./docs/11-docker/containers-and-images.mdx)、[11.02 Namespace、cgroups 与容器原理](./docs/11-docker/namespaces-and-cgroups.md)、[11.07 Volume、Bind Mount 与数据持久化](./docs/11-docker/storage-and-volumes.md) | 8 |
 | 12 Kubernetes 与容器编排 | [12.01 Kubernetes 是什么，为什么需要它](./docs/12-kubernetes/orchestration.md) | 14 |
 | 13 工程质量、性能与运维 | — | 12 |
 | 14 系统设计与完整案例 | — | 10 |
