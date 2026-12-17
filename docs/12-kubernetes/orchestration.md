@@ -71,6 +71,7 @@ spec:
 ## 关联阅读
 
 - [容器、镜像、Docker 与虚拟机](../11-docker/containers-and-images.mdx)
+- [Namespace、cgroups 与容器原理](../11-docker/namespaces-and-cgroups.md)
 - [幂等、业务标识与重复执行](../05-concurrency/idempotency.mdx)
 - [Kubernetes 概览](https://kubernetes.io/docs/concepts/overview/)
 - [Kubernetes Deployment](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)
