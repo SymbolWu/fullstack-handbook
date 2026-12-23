@@ -6,7 +6,7 @@ sidebar_position: 1
 tags: ["Database","DBMS","Relational Model","SQL","Primary Key","Foreign Key"]
 course: "04.01"
 difficulty: "入门"
-minutes: 10
+minutes: 12
 prerequisites: []
 ---
 
@@ -55,6 +55,30 @@ ROLLBACK;
 需要特别留意资料库表的业务边界。外键能保证记录引用有效，却不会判断这个用户是否有权读取文件。权限规则仍需应用在请求的授权步骤或数据库策略中表达。
 
 表的行也不必一比一对应 API 响应。比如媒体列表可以同时带资料库标题和对应的播放地址。应用读出两张表的组合结果后组装这些字段，正是关系模型的用处。资料库改名时只改标题来源的一行，其媒体列表下次查询就能看到新标题。若为了加速查询保存一份标题副本，还要定义何时更新这个副本。
+
+## 小例子 · 三条消息放在哪里
+
+晓晓打开了一个会话，在里面发了两条消息，助手回复一条。会话表只需要一行，消息表有三行，每行都带同一个会话 ID。修改会话标题时只更新会话那一行，三条消息继续关联到它。
+
+~~~mermaid
+erDiagram
+    CONVERSATION ||--o{ MESSAGE : "包含"
+    CONVERSATION {
+        integer id PK
+        string title
+    }
+    MESSAGE {
+        integer id PK
+        integer conversation_id FK
+        string content
+    }
+~~~
+
+图中的 PK 是主键，用来标识这一行。FK 是外键，用于约束消息所引用的会话确实存在。一个会话可以暂时没有消息，也可以包含多条消息。
+
+### 对 Agent 开发的帮助
+
+会话、消息和工具调用记录都有各自的身份与生命周期。给工具调用记下所属的运行 ID，刷新后就能按运行查回已有结果。用户能否访问这些记录还应由服务端根据身份和会话归属判断。
 
 ## 自测
 
