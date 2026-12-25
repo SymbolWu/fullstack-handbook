@@ -80,6 +80,9 @@ UPDATE 返回 0 这个库存数；最后 SELECT 应返回 1。上面是「事务
 
 ## 关联阅读
 
+- [数据库结构迁移与历史数据迁移](./schema-migration.md)
+- [生产环境数据库迁移](./safe-database-migration.md)
+
 - [数据库、DBMS、关系模型与 SQL](./relational-data.md)
 - [原子性、临界区与原子操作](../05-concurrency/atomic-operations.md)
 - [悲观锁、乐观锁与条件更新](../05-concurrency/locking-strategies.md)
