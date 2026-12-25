@@ -1,14 +1,14 @@
 # 第一阶段课程状态
 
 <!-- courses:start -->
-已发布 18 篇，规划 138 篇。未来独立 AI 专题未计入。
+已发布 21 篇，规划 137 篇。未来独立 AI 专题未计入。
 
 | 篇章 | 已发布 | 规划 |
 | --- | --- | ---: |
 | 01 计算机与操作系统基础 | [01.01 计算机、程序、操作系统与资源](./docs/01-computer/programs-and-resources.md)、[01.02 进程、线程、协程与事件循环](./docs/01-computer/execution-model.md) | 5 |
 | 02 网络与 Web 基础 | [02.01 从输入 URL 到页面与 API 响应](./docs/02-network/url-to-response.md)、[02.03 DNS、域名、IP 与端口](./docs/02-network/dns-ip-ports.md) | 9 |
 | 03 服务端开发与 API 设计 | [03.01 服务端、API 与请求生命周期](./docs/03-backend/request-lifecycle.md)、[03.04 REST、HTTP 方法与资源建模](./docs/03-backend/rest-and-http.md) | 12 |
-| 04 数据库与数据建模 | [04.01 数据库、DBMS、关系模型与 SQL](./docs/04-database/relational-data.md)、[04.04 索引与查询执行计划](./docs/04-database/indexes-and-plans.md)、[04.06 事务与 ACID](./docs/04-database/transactions.md) | 12 |
+| 04 数据库与数据建模 | [04.01 数据库、DBMS、关系模型与 SQL](./docs/04-database/relational-data.md)、[04.04 索引与查询执行计划](./docs/04-database/indexes-and-plans.md)、[04.06 事务与 ACID](./docs/04-database/transactions.md)、[04.11 数据库结构迁移与历史数据迁移](./docs/04-database/schema-migration.md)、[04.16 Alembic 与迁移版本管理](./docs/04-database/alembic.md)、[04.17 生产环境数据库迁移](./docs/04-database/safe-database-migration.md) | 11 |
 | 05 并发控制与数据一致性 | [05.01 并发、并行、串行与竞态](./docs/05-concurrency/race-conditions.mdx)、[05.02 原子性、临界区与原子操作](./docs/05-concurrency/atomic-operations.md)、[05.04 幂等、业务标识与重复执行](./docs/05-concurrency/idempotency.mdx)、[05.05 悲观锁、乐观锁与条件更新](./docs/05-concurrency/locking-strategies.md) | 5 |
 | 06 缓存与 Redis | — | 9 |
 | 07 消息队列与异步处理 | — | 9 |
@@ -34,6 +34,10 @@
 ## 已发布课程补充
 
 本次增补的 16 节原有课程均有小例子、Agent 开发应用说明和 Mermaid 图示。01.01 加入 PDF 摘要的资源流转图与耗时排查表。本次增补通过内容、类型、实验模型和生产构建检查。Chrome 本地回归验证了 19 个内容页面、16 张图及手机和平板布局。
+
+## 数据库迁移专题增补
+
+新增 04.11、04.16、04.17；覆盖结构和数据迁移、Alembic 版本管理、生产兼容性、回填和恢复，附 PostgreSQL 临时表与 SQLite 本地练习。实验需由读者在测试环境运行。
 
 ## 下一批
 
